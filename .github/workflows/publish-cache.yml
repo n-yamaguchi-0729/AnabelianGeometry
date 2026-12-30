@@ -7,7 +7,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: [Lean]
+    workflows: [Lean, Continue from checkpoint]
     types: [in_progress, completed]
     branches: [main]
 
@@ -25,7 +25,9 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.head_repository.full_name == github.repository &&
-       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch' ||
+        (github.event.workflow_run.name == 'Continue from checkpoint' && github.event.workflow_run.event == 'workflow_run')) &&
+       (github.event.action != 'completed' || github.event.workflow_run.conclusion != 'skipped')))
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     permissions:
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 5
+          fetch-depth: 10
           persist-credentials: false
       - name: Locate the exact successful main build
         id: source

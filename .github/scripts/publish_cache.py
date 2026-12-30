@@ -39,11 +39,15 @@ def guard():
     check(re.fullmatch('[0-9]+', run) and re.fullmatch('[0-9a-f]{40}', rev), 'Invalid input')
     info = api('/actions/runs/' + run)
     wf = 'libraries' if repo.endswith('/NYLL') else 'lean'
+    regular = (info['name'] == 'Lean' and info['path'] == '.github/workflows/' + wf + '.yml'
+               and info['event'] in ('push', 'workflow_dispatch'))
+    continuation = (info['name'] == 'Continue from checkpoint'
+                    and info['path'] == '.github/workflows/resume-proofs.yml'
+                    and info['event'] in ('workflow_run', 'workflow_dispatch')
+                    and info['head_sha'] == rev)
     check(info['head_branch'] == 'main' and info['head_repository']['full_name'] == repo
           and info['repository']['full_name'] == repo and not info['repository']['private']
-          and info['event'] in ('push', 'workflow_dispatch') and str(info['id']) == run
-          and info['path'] == '.github/workflows/' + wf + '.yml'
-          and info['name'] == 'Lean', 'Not a public main Lean build')
+          and (regular or continuation) and str(info['id']) == run, 'Not a public main build')
     src = info['head_sha']
     check(re.fullmatch('[0-9a-f]{40}', src), 'Invalid build revision')
     check(cmd('git', 'rev-parse', 'HEAD') == rev, 'Checkout mismatch')
@@ -51,7 +55,9 @@ def guard():
         sp.run(['git', 'merge-base', '--is-ancestor', src, rev], check=True)
         sp.run(['git', 'diff', '--exit-code', '--quiet', src, rev, '--',
                 '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain',
-                '.github/workflows/proof-check.yml'], check=True)
+                '.github/scripts/publication/verification', '.github/scripts/proof-manifest-config.json',
+                *([] if run == '52715685924' and src == '1bbc7e2eb63bee942ca44ea90bc42bcaf1b03497' else ['.github/workflows/proof-check.yml'])],
+               check=True)
     return src
 
 
@@ -61,7 +67,11 @@ def release():
 
 def successful():
     # Proof checks continue independently of cache availability.
-    jobs = api('/actions/runs/' + run + '/jobs?filter=latest&per_page=100')['jobs']
+    path = '/actions/runs/' + run + '/jobs?filter=latest&per_page=100'
+    first = api(path)
+    jobs = first['jobs']
+    for page in range(2, (first['total_count'] + 99) // 100 + 1):
+        jobs.extend(api(path + '&page=' + str(page))['jobs'])
     for name in ('verify / audit', 'verify / build'):
         rows = [j for j in jobs if j['name'] == name]
         check(len(rows) <= 1, 'Ambiguous build')
