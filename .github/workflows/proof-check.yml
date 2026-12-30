@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      LEAN_NUM_THREADS: '2'
+      LEAN_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -77,6 +77,14 @@ jobs:
           if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
           echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
+          if (( $(awk '/^SwapTotal:/ {print $2}' /proc/meminfo) < 16777216 )); then
+            swapfile="$RUNNER_TEMP/compiler.swap"
+            sudo install -m 600 /dev/null "$swapfile"
+            sudo fallocate -l 16G "$swapfile"
+            sudo mkswap "$swapfile"
+            sudo swapon "$swapfile"
+          fi
+          free -h
           df -h .
       - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865
         with:
@@ -137,7 +145,38 @@ jobs:
             test -s tmp/restored.json
             trap 'rc=$?; python3 .github/scripts/resume_proofs.py unchanged || exit 1; exit "$rc"' EXIT
           fi
-          timeout --kill-after=2m 255m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
+          # Reserve memory for the runner so it can save the checkpoint on a tool failure.
+          total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+          unit=nyll-compiler
+          runner=(nice -n 5)
+          if [[ -d /run/systemd/system && -f /sys/fs/cgroup/memory.current ]] && (( total > 12582912 )); then
+            opts=(sudo systemd-run --quiet --wait --pipe --collect --uid="$(id -u)" --gid="$(id -g)"
+              --working-directory="$PWD" -p MemoryAccounting=yes -p MemoryHigh="$((total*1024*78/100))"
+              -p MemoryMax="$((total*1024-2147483648))" -p LimitSTACK=67108864 -p Nice=5)
+            for key in PATH HOME USER RUNNER_TEMP LANG ELAN_HOME MATHLIB_CACHE_DIR LEAN_NUM_THREADS GITHUB_WORKSPACE; do
+              if [[ -v "$key" ]]; then opts+=("--setenv=$key=${!key}"); fi
+            done
+            if "${opts[@]}" /usr/bin/true; then runner=("${opts[@]}" --unit="$unit"); fi
+          fi
+          (
+            while true; do
+              date -u
+              free -m
+              cat "/sys/fs/cgroup/system.slice/$unit.service"/memory.{events,current,peak,swap.current} 2>/dev/null || true
+              sleep 60
+            done
+          ) > >(tee tmp/compiler-resources.log) 2>&1 &
+          watcher=$!
+          set +e
+          "${runner[@]}" timeout --kill-after=2m 255m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
+          rc=$?
+          set -e
+          kill "$watcher" 2>/dev/null || true
+          wait "$watcher" 2>/dev/null || true
+          if (( rc != 0 )); then
+            sudo journalctl --no-pager -u "$unit.service" -n 8 || true
+            exit "$rc"
+          fi
           lake --no-ansi --rehash --no-build --wfail build +Nyll 2>&1 | tee tmp/rehash.log
           git diff --exit-code -- Nyll Nyll.lean lean-toolchain lakefile.toml lake-manifest.json
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
