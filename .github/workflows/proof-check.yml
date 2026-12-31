@@ -76,15 +76,9 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          df -ih .
           echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
-          if (( $(awk '/^SwapTotal:/ {print $2}' /proc/meminfo) < 16777216 )); then
-            swapfile="$RUNNER_TEMP/compiler.swap"
-            sudo install -m 600 /dev/null "$swapfile"
-            sudo fallocate -l 16G "$swapfile"
-            sudo mkswap "$swapfile"
-            sudo swapon "$swapfile"
-          fi
-          free -h
           df -h .
       - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865
         with:
@@ -149,7 +143,7 @@ jobs:
           total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
           unit=nyll-compiler
           runner=(nice -n 5)
-          if [[ -d /run/systemd/system && -f /sys/fs/cgroup/memory.current ]] && (( total > 12582912 )); then
+          if [[ -d /run/systemd/system && -f /sys/fs/cgroup/cgroup.controllers ]] && grep -qw memory /sys/fs/cgroup/cgroup.controllers && (( total > 12582912 )); then
             opts=(sudo systemd-run --quiet --wait --pipe --collect --uid="$(id -u)" --gid="$(id -g)"
               --working-directory="$PWD" -p MemoryAccounting=yes -p MemoryHigh="$((total*1024*78/100))"
               -p MemoryMax="$((total*1024-2147483648))" -p LimitSTACK=67108864 -p Nice=5)
@@ -162,6 +156,8 @@ jobs:
             while true; do
               date -u
               free -m
+              df -Pm . "$RUNNER_TEMP"
+              df -Pi .
               cat "/sys/fs/cgroup/system.slice/$unit.service"/memory.{events,current,peak,swap.current} 2>/dev/null || true
               sleep 60
             done
@@ -179,14 +175,13 @@ jobs:
           fi
           lake --no-ansi --rehash --no-build --wfail build +Nyll 2>&1 | tee tmp/rehash.log
           git diff --exit-code -- Nyll Nyll.lean lean-toolchain lakefile.toml lake-manifest.json
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        name: Keep progress after a timeout or failure
-        if: failure() && steps.compile.outcome == 'failure'
-        with:
-          path: |
-            .lake/build
-            .lake/packages/Stacks/.lake/build
-          key: nyll437-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Release disposable Mathlib outputs before archiving
+        if: always() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure')
+        run: |
+          set -euo pipefail
+          df -h . && df -ih .
+          python3 .github/scripts/resume_proofs.py release-mathlib
+          df -h . && df -ih .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -196,7 +191,10 @@ jobs:
       - name: Bundle the checked build
         run: |
           set -euo pipefail
-          tar -cf - .lake/build .lake/packages/Stacks/.lake/build | zstd -T2 -3 -o "$RUNNER_TEMP/objects.tar.zst"
+          df -h . && df -ih .
+          tar -cf - .lake/build .lake/packages/Stacks/.lake/build | zstd -T2 -6 -o "$RUNNER_TEMP/objects.tar.zst"
+          zstd -t "$RUNNER_TEMP/objects.tar.zst"
+          df -h .
           cd "$RUNNER_TEMP"
           sha256sum objects.tar.zst > objects.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -209,6 +207,22 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release any partial archive before saving the object directories
+        if: failure() && steps.compile.outcome == 'success'
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test -n "$RUNNER_TEMP"
+          rm -f -- "$RUNNER_TEMP/objects.tar.zst"
+          df -h .
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        name: Keep progress after a timeout or failure
+        if: failure() && (steps.compile.outcome == 'failure' || steps.compile.outcome == 'success')
+        with:
+          path: |
+            .lake/build
+            .lake/packages/Stacks/.lake/build
+          key: nyll437-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   check:
     name: 'Full verification ${{ matrix.shard }}'
@@ -231,14 +245,9 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          df -ih .
           echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
-          if (( $(awk '/^SwapTotal:/ {print $2}' /proc/meminfo) < 16777216 )); then
-            swapfile="$RUNNER_TEMP/proof.swap"
-            sudo install -m 600 /dev/null "$swapfile"
-            sudo fallocate -l 16G "$swapfile"
-            sudo mkswap "$swapfile"
-            sudo swapon "$swapfile"
-          fi
           free -h
           df -h .
       - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865
@@ -252,8 +261,7 @@ jobs:
       - name: Resolve locked dependencies
         run: |
           set -euo pipefail
-          lake exe cache get Mathlib
-          lake exe cache clean!
+          lake env true
           git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
           python3 "$V/check_release.py" packages
           df -h .
@@ -266,12 +274,31 @@ jobs:
           set -euo pipefail
           (cd "$RUNNER_TEMP/bundle" && sha256sum -c objects.sha256)
           tar --zstd -xf "$RUNNER_TEMP/bundle/objects.tar.zst"
+          rm -- "$RUNNER_TEMP/bundle/objects.tar.zst"
+          df -h . && df -ih .
+          lake exe cache get Mathlib
+          lake exe cache clean!
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          python3 "$V/check_release.py" packages
+          df -h .
           python3 "$V/check_release.py" plan
           python3 "$V/setup_tools.py" --checkouts "$RUNNER_TEMP/tools" --output tmp/setup
       - name: Require strict inventory, export coverage, NanoDa and official Lean replay
         run: |
           set -euo pipefail
           ulimit -s 65536
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          free_mib=$(df -Pm "$RUNNER_TEMP" | awk 'END {print $4}')
+          size=$((free_mib - 12288))
+          if (( size > 16384 )); then size=16384; fi
+          if (( size >= 1024 && $(awk '/^SwapTotal:/ {print $2}' /proc/meminfo) < 16777216 )); then
+            swapfile="$RUNNER_TEMP/proof.swap"
+            sudo install -m 600 /dev/null "$swapfile"
+            sudo fallocate -l "${size}M" "$swapfile"
+            sudo mkswap "$swapfile"
+            sudo swapon "$swapfile"
+          fi
+          df -h . && free -h
           python3 .github/scripts/resume_proofs.py isolate
       - name: Preserve resource measurements
         if: always()
