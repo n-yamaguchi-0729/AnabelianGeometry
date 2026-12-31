@@ -1,6 +1,9 @@
 name: Continue from checkpoint
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/scripts/resume_proofs.py']
   workflow_run:
     workflows: [Lean]
     types: [completed]
@@ -9,6 +12,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
 
 concurrency:
   group: checkpoint-run-52715685924
@@ -19,6 +23,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && github.event.head_commit.message == 'Recover last durable checkpoint after runner loss') ||
        (github.event.workflow_run.id == 52715685924 &&
         github.event.workflow_run.conclusion == 'failure' &&
         github.event.workflow_run.head_repository.full_name == github.repository))

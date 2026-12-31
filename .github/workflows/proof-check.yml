@@ -164,7 +164,7 @@ jobs:
           ) > >(tee tmp/compiler-resources.log) 2>&1 &
           watcher=$!
           set +e
-          "${runner[@]}" timeout --kill-after=2m 255m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
+          "${runner[@]}" timeout --kill-after=2m 45m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
           rc=$?
           set -e
           kill "$watcher" 2>/dev/null || true
