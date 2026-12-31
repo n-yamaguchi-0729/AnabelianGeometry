@@ -119,11 +119,18 @@ def checkpoint():
             'Only the dedicated main continuation may restore these inputs')
     if attempt == 1:
         commit = get(f'commits/{current}?per_page=100')
-        require(commit['sha'] == current and [p['sha'] for p in commit['parents']] == [PRIOR_HEAD]
+        require(commit['sha'] == current and [p['sha'] for p in commit['parents']] == ['23771be534405d2a73fe73a993977ccc943169b6']
                 and {f['filename'] for f in commit['files']} ==
-                {".github/scripts/resume_proofs.py", ".github/workflows/resume-proofs.yml", ".github/workflows/lean.yml", ".github/workflows/proof-check.yml"}
+                {".github/scripts/resume_proofs.py", ".github/workflows/resume-proofs.yml"}
                 and all(f['status'] == 'modified' for f in commit['files']),
                 'Recovery must be a CI-only child of the pinned source commit')
+    if attempt == 1:
+        prior_fix = get('commits/23771be534405d2a73fe73a993977ccc943169b6?per_page=100')
+        require([p['sha'] for p in prior_fix['parents']] == [PRIOR_HEAD]
+                and {f['filename'] for f in prior_fix['files']} ==
+                {".github/scripts/resume_proofs.py", ".github/workflows/resume-proofs.yml", ".github/workflows/lean.yml", ".github/workflows/proof-check.yml"}
+                and all(f['status'] == 'modified' for f in prior_fix['files']),
+                'Prior recovery revision contains unexpected changes')
     oldrun, prev, head = interrupted_parent() if attempt == 1 else (run, attempt - 1, current)
     jobs = get(f'runs/{oldrun}/attempts/{prev}/jobs?per_page=100')['jobs']
     failed = [j for j in jobs if j['name'] == 'verify / build' and j['conclusion'] == 'failure']

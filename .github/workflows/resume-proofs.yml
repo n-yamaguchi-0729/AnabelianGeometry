@@ -4,10 +4,6 @@ on:
   push:
     branches: [main]
     paths: ['.github/scripts/resume_proofs.py']
-  workflow_run:
-    workflows: [Lean]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
@@ -23,10 +19,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'push' && github.event.head_commit.message == 'Recover last durable checkpoint after runner loss') ||
-       (github.event.workflow_run.id == 52715685924 &&
-        github.event.workflow_run.conclusion == 'failure' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+       (github.event_name == 'push' && github.event.head_commit.message == 'Recover last durable checkpoint after runner loss'))
     uses: ./.github/workflows/proof-check.yml
     with:
       checkpoint: true
