@@ -1,0 +1,163 @@
+name: Recover certified proof stages
+run-name: Certified ${{ inputs.group }}
+on:
+  workflow_dispatch:
+    inputs:
+      group:
+        type: string
+        description: Common scope or unfinished check from the retired matrix
+        default: base-e500ecf60e080ffadd24
+        required: true
+      base_run:
+        description: Successful common verification run, empty only for independent roots or the final reconciliation
+        type: string
+        default: ''
+      proof_run:
+        description: Optional interrupted run with a sealed six-stage artifact
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-stages-${{ inputs.group }}
+  cancel-in-progress: false
+
+env:
+  V: .github/scripts/publication/verification
+  LEAN_NUM_THREADS: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main' && github.repository == 'n-yamaguchi-0729/AnabelianGeometry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      GROUP_NAME: ${{ inputs.group }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm the failed job and original object identity
+        env:
+          BASE_RUN: ${{ inputs.base_run }}
+          PROOF_RUN: ${{ inputs.proof_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/delta_worker.py gate
+          mkdir "$RUNNER_TEMP/delta"
+          cp .github/scripts/{delta_worker.py,ReplayExact.lean,ReplayDelta.lean,common.json} "$RUNNER_TEMP/delta/"
+          git switch --detach 7d11e8fd5b8c10c5373f83ddae55e92d56433c43
+      - name: Prepare hosted runner for large import graphs
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          sudo rm -rf -- /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_* /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby /opt/az /usr/local/aws-cli /usr/lib/google-cloud-sdk /usr/local/share/vcpkg /usr/local/julia*
+          df -ih .
+          echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
+          free -h
+          df -h .
+      - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Resolve locked dependencies
+        run: |
+          set -euo pipefail
+          lake env true
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          python3 "$V/check_release.py" packages
+          df -h .
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: lean-objects
+          run-id: '53084226094'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/bundle
+      - name: Check archive and recover the full build
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/bundle" && echo '5ef4ca2aadb4e8eb0747c612d0396dedc04ded167f2dbf77314620116b33c5eb  objects.tar.zst' | sha256sum -c -)
+          # The read-only verifier never invokes the Lean module compiler.
+          # Keep all objects, hashes and traces; omit transient compiler arguments.
+          tar --zstd --exclude='*.setup.json' -xf "$RUNNER_TEMP/bundle/objects.tar.zst"
+          rm -- "$RUNNER_TEMP/bundle/objects.tar.zst"
+          df -h . && df -ih .
+          lake exe cache get Mathlib
+          lake exe cache clean!
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          python3 "$V/check_release.py" packages
+          df -h .
+          python3 "$V/check_release.py" plan
+          GITHUB_SHA="$(git rev-parse HEAD)" python3 .github/scripts/resume_proofs.py plan
+          if [[ "$GROUP_NAME" == check-* ]]; then
+            python3 "$V/setup_tools.py" --checkouts "$RUNNER_TEMP/tools" --output tmp/setup
+          fi
+      - name: Check common declarations in an empty kernel
+        if: startsWith(inputs.group, 'base-')
+        run: python3 "$RUNNER_TEMP/delta/delta_worker.py" isolate base
+      - name: Persist verified dependency closure
+        if: startsWith(inputs.group, 'base-')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: base
+          path: tmp/base/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Verify complete inventory and NanoDa without rebuilding
+        if: startsWith(inputs.group, 'check-') && inputs.proof_run == ''
+        run: python3 "$RUNNER_TEMP/delta/delta_worker.py" isolate proof
+      - name: Save six stages
+        if: startsWith(inputs.group, 'check-') && inputs.proof_run == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: proof-${{ inputs.group }}
+          path: tmp/proof/
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 7
+      - name: Replay remaining declarations
+        if: startsWith(inputs.group, 'check-')
+        run: python3 "$RUNNER_TEMP/delta/delta_worker.py" isolate replay
+      - name: Require a full original-scope receipt
+        if: startsWith(inputs.group, 'check-')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ inputs.group }}
+          path: tmp/checks/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Reconcile all seven stages for every original check
+        if: inputs.group == 'complete'
+        run: python3 "$V/check_release.py" finish --receipts tmp/receipts
+      - name: Record complete declaration coverage
+        if: inputs.group == 'complete'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: completed
+          path: tmp/evidence/completed.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Preserve diagnostics even if a stage failed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: diagnostics-${{ inputs.group }}
+          path: |
+            tmp/measurements.log
+            tmp/resources.log
+            tmp/proof/replay.log
+            tmp/base/kernel.log
+          if-no-files-found: ignore
+          retention-days: 7
