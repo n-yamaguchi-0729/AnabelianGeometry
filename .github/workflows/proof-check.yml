@@ -77,6 +77,7 @@ jobs:
           if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
           sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          sudo rm -rf -- /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_* /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby /opt/az /usr/local/aws-cli /usr/lib/google-cloud-sdk /usr/local/share/vcpkg /usr/local/julia*
           df -ih .
           echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
           df -h .
@@ -127,6 +128,8 @@ jobs:
         run: |
           test '${{ steps.saved.outputs.cache-hit }}' = true
           python3 .github/scripts/resume_proofs.py restored
+          python3 .github/scripts/resume_proofs.py release-setup
+          df -h .
       - name: Restore previous build checkpoint
         if: ${{ !inputs.checkpoint }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -147,6 +150,25 @@ jobs:
           git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
           python3 "$V/check_release.py" packages
           df -h .
+          python3 - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          counts = json.loads(Path('tmp/restored.json').read_bytes())
+          disk = shutil.disk_usage('.')
+          report = dict(run=int(os.environ['GITHUB_RUN_ID']), attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),
+                        sha=os.environ['GITHUB_SHA'], restored=len(counts), free=disk.free, total=disk.total)
+          Path('tmp/capacity.json').write_text(json.dumps(report))
+          print(report)
+          PY
+      - name: Record the restored count and remaining disk
+        if: inputs.checkpoint
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        continue-on-error: true
+        with:
+          name: restored-capacity-${{ github.run_attempt }}
+          path: tmp/capacity.json
+          retention-days: 14
+          if-no-files-found: error
       - name: Build all sources and recheck their traces
         id: compile
         run: |
@@ -182,7 +204,7 @@ jobs:
           ) > >(tee tmp/compiler-resources.log) 2>&1 &
           watcher=$!
           set +e
-          "${runner[@]}" timeout --kill-after=2m 45m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
+          "${runner[@]}" timeout --kill-after=2m 255m lake --no-ansi --rehash --wfail build +Nyll 2>&1 | tee tmp/build.log
           rc=$?
           set -e
           kill "$watcher" 2>/dev/null || true
@@ -198,6 +220,8 @@ jobs:
         run: |
           set -euo pipefail
           df -h . && df -ih .
+          python3 .github/scripts/resume_proofs.py release-setup
+          df -h .
           python3 .github/scripts/resume_proofs.py release-mathlib
           df -h . && df -ih .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -264,6 +288,7 @@ jobs:
           if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
           sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          sudo rm -rf -- /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_* /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby /opt/az /usr/local/aws-cli /usr/lib/google-cloud-sdk /usr/local/share/vcpkg /usr/local/julia*
           df -ih .
           echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
           free -h
