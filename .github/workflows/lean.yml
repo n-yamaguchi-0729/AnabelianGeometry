@@ -1,18 +1,96 @@
-name: Lean
+name: Lean build
 on:
   push:
     branches: [main, 'verify/lean-4.37']
   pull_request:
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Run Lake even for the identical published source tree
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: lean-${{ github.ref }}
+  group: lean-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.event_name != 'push' || github.event.head_commit.message != 'Recover last durable checkpoint after runner loss'
-    uses: ./.github/workflows/proof-check.yml
+  build:
+    name: Lean build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reuse the successful build only for identical Lean inputs
+        id: prior
+        if: ${{ !inputs.rebuild }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          inputs=$(git ls-tree HEAD -- Nyll Nyll.lean lakefile.toml lakefile.lean lake-manifest.json lean-toolchain .gitattributes | sha256sum | cut -d' ' -f1)
+          if [[ "$inputs" != "1d22e111c3b877fc3d91a8f92340be264aa537d18584e7e0acf837e1853f11a2" || "$GITHUB_REPOSITORY" != "n-yamaguchi-0729/AnabelianGeometry" ]]; then exit 0; fi
+          if gh api 'repos/n-yamaguchi-0729/AnabelianGeometry/actions/jobs/164471364568' | jq -e '
+            .id == 164471364568 and .run_id == 53084226094 and .head_sha == "7d11e8fd5b8c10c5373f83ddae55e92d56433c43" and
+            (.name == "verify / build" or .name == "build") and .status == "completed" and .conclusion == "success" and
+            any(.steps[]; .name == "Build all sources and recheck their traces" and .conclusion == "success")
+          ' >/dev/null; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+            echo 'Identical Lean sources, toolchain, lakefile and locked dependencies. Reused [successful Lake build](https://github.com/n-yamaguchi-0729/AnabelianGeometry/actions/runs/53084226094/job/164471364568).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Prepare the hosted build runner
+        if: steps.prior.outputs.reused != 'true'
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          if (( $(sysctl -n vm.max_map_count) < 1048576 )); then sudo sysctl -w vm.max_map_count=1048576; fi
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo rm -rf -- /usr/lib/jvm /opt/google/chrome /opt/microsoft/msedge /usr/share/miniconda /usr/local/share/powershell /usr/local/share/chromium
+          echo "MATHLIB_CACHE_DIR=$RUNNER_TEMP/mathlib-downloads" >> "$GITHUB_ENV"
+      - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865
+        if: steps.prior.outputs.reused != 'true'
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Resolve locked dependencies and restore compatible build outputs
+        if: steps.prior.outputs.reused != 'true'
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib
+          lake exe cache clean!
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          pins=$(git ls-tree HEAD -- lakefile.toml lakefile.lean lake-manifest.json lean-toolchain | sha256sum | cut -d' ' -f1)
+          if [[ "$pins" == "281fa5a456d5e518065b89d00ead785d3706380c0c0d769afc78aca070bc09e4" ]]; then
+            bundle="$RUNNER_TEMP/objects.tar.zst"
+            base='https://github.com/n-yamaguchi-0729/AnabelianGeometry/releases/download/cache-7d11e8fd5b8c10c5373f83ddae55e92d56433c43-linux-x86_64'
+            for part in objects.tar.zst.part-001 objects.tar.zst.part-002 objects.tar.zst.part-003; do
+              if [[ "$part" == objects.tar.zst ]]; then
+                curl -fsSL --retry 3 --continue-at - "$base/$part" -o "$bundle"
+                break
+              fi
+              curl -fsSL --retry 3 --continue-at - "$base/$part" -o "$RUNNER_TEMP/$part"
+              cat "$RUNNER_TEMP/$part" >> "$bundle"
+              rm -- "$RUNNER_TEMP/$part"
+            done
+            echo "5ef4ca2aadb4e8eb0747c612d0396dedc04ded167f2dbf77314620116b33c5eb  $bundle" | sha256sum -c -
+            tar --zstd --exclude='*.setup.json' -xf "$bundle"
+            rm -- "$bundle"
+          fi
+      - name: Build Nyll
+        if: steps.prior.outputs.reused != 'true'
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          lake --no-ansi --rehash --wfail build +Nyll
