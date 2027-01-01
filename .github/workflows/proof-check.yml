@@ -88,7 +88,16 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'false'
           use-github-cache: 'false'
+      - name: Resolve locked dependency sources without objects
+        if: inputs.checkpoint
+        run: |
+          set -euo pipefail
+          lake env true
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          python3 "$V/check_release.py" packages
+          df -h .
       - name: Resolve locked dependencies
+        if: ${{ !inputs.checkpoint }}
         run: |
           set -euo pipefail
           lake exe cache get Mathlib
@@ -129,6 +138,15 @@ jobs:
           restore-keys: |
             nyll437-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}-
             nyll437-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+      - name: Resolve locked dependencies and restore Mathlib after checkpoint
+        if: inputs.checkpoint
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib
+          lake exe cache clean!
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          python3 "$V/check_release.py" packages
+          df -h .
       - name: Build all sources and recheck their traces
         id: compile
         run: |

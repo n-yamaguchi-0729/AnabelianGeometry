@@ -14,10 +14,10 @@ import urllib.request
 REPO = 'n-yamaguchi-0729/AnabelianGeometry'
 BUILD = '1bbc7e2eb63bee942ca44ea90bc42bcaf1b03497'
 RUN = 52715685924
-PRIOR_RUN = 52934669974
-PRIOR_HEAD = 'da40402a04131a27f9766586a232e06077738d11'
-SAVED_JOB = 164023167004
-LOST_JOB = 164157301109
+PRIOR_RUN = 53058336445
+PRIOR_HEAD = '324d080fcd5e411bdf99c4b486a9d0b3e08fecae'
+SAVED_JOB = 164299749286
+LOST_JOB = 164329896574
 SAVED_CONFIG = '448c77261882b630dd87a697ad01520cd115ac6900c8687db61828e32e0cb825'
 PLAN = 'e99a80024142f35b2af698d197b0cef848df0adc41e0b36f6bc454c7b79a5f1c'
 V = Path('.github/scripts/publication/verification')
@@ -59,22 +59,23 @@ def interrupted_parent():
     parent = get(f'runs/{PRIOR_RUN}')
     require(parent['id'] == PRIOR_RUN and parent['head_sha'] == PRIOR_HEAD
             and parent['repository']['full_name'] == parent['head_repository']['full_name'] == REPO
-            and parent['head_branch'] == 'main' and parent['event'] == 'workflow_dispatch'
+            and parent['head_branch'] == 'main' and parent['event'] == 'push'
             and parent['name'] == 'Continue from checkpoint'
             and parent['path'] == '.github/workflows/resume-proofs.yml'
-            and parent['run_attempt'] == 3 and parent['status'] == 'completed'
+            and parent['run_attempt'] == 2 and parent['status'] == 'completed'
             and parent['conclusion'] == 'failure', 'Previous continuation changed')
-    data = get(f'runs/{PRIOR_RUN}/attempts/3/jobs?per_page=100')
+    data = get(f'runs/{PRIOR_RUN}/attempts/2/jobs?per_page=100')
     jobs = data['jobs']
     require(len(jobs) == data['total_count'] and all(
-        j['run_id'] == PRIOR_RUN and j['run_attempt'] == 3 and j['head_sha'] == PRIOR_HEAD
+        j['run_id'] == PRIOR_RUN and j['run_attempt'] == 2 and j['head_sha'] == PRIOR_HEAD
         and j['status'] == 'completed' for j in jobs), 'Previous attempt not closed')
     builds = [j for j in jobs if j['name'] == 'verify / build']
     require(len(builds) == 1 and builds[0]['id'] == LOST_JOB and builds[0]['conclusion'] == 'failure'
             and [j['conclusion'] for j in jobs if j['name'] == 'verify / audit'] == ['success'],
             'Only the interrupted build can be recovered')
     states = {s['name']: s['status'] for s in builds[0]['steps']}
-    require(states.get('Build all sources and recheck their traces') == 'in_progress'
+    require(states.get('Restore only the exact interrupted build') == 'in_progress'
+            and states.get('Build all sources and recheck their traces') == 'pending'
             and states.get('Keep progress after a timeout or failure') == 'pending',
             'Unexpected status of the lost runner')
     notes = get(f'check-runs/{LOST_JOB}/annotations')
@@ -84,10 +85,10 @@ def interrupted_parent():
     prefix = f'nyll437-{SAVED_CONFIG}-{PRIOR_HEAD}-{PRIOR_RUN}-'
     rows = get('caches?ref=refs%2Fheads%2Fmain&key=' + prefix)
     keys = [c['key'] for c in rows['actions_caches']]
-    require(len(keys) == rows['total_count'] and keys.count(prefix + '2') == 1
-            and set(keys) <= {prefix + str(i) for i in range(1, 3)},
+    require(len(keys) == rows['total_count'] and keys.count(prefix + '1') == 1
+            and set(keys) <= {prefix + str(i) for i in range(1, 2)},
             'A newer or ambiguous checkpoint exists')
-    return PRIOR_RUN, 2, PRIOR_HEAD
+    return PRIOR_RUN, 1, PRIOR_HEAD
 
 
 def checkpoint():
@@ -119,18 +120,11 @@ def checkpoint():
             'Only the dedicated main continuation may restore these inputs')
     if attempt == 1:
         commit = get(f'commits/{current}?per_page=100')
-        require(commit['sha'] == current and [p['sha'] for p in commit['parents']] == ['23771be534405d2a73fe73a993977ccc943169b6']
+        require(commit['sha'] == current and [p['sha'] for p in commit['parents']] == [PRIOR_HEAD]
                 and {f['filename'] for f in commit['files']} ==
-                {".github/scripts/resume_proofs.py", ".github/workflows/resume-proofs.yml"}
+                {'.github/scripts/resume_proofs.py', '.github/workflows/proof-check.yml'}
                 and all(f['status'] == 'modified' for f in commit['files']),
                 'Recovery must be a CI-only child of the pinned source commit')
-    if attempt == 1:
-        prior_fix = get('commits/23771be534405d2a73fe73a993977ccc943169b6?per_page=100')
-        require([p['sha'] for p in prior_fix['parents']] == [PRIOR_HEAD]
-                and {f['filename'] for f in prior_fix['files']} ==
-                {".github/scripts/resume_proofs.py", ".github/workflows/resume-proofs.yml", ".github/workflows/lean.yml", ".github/workflows/proof-check.yml"}
-                and all(f['status'] == 'modified' for f in prior_fix['files']),
-                'Prior recovery revision contains unexpected changes')
     oldrun, prev, head = interrupted_parent() if attempt == 1 else (run, attempt - 1, current)
     jobs = get(f'runs/{oldrun}/attempts/{prev}/jobs?per_page=100')['jobs']
     failed = [j for j in jobs if j['name'] == 'verify / build' and j['conclusion'] == 'failure']
@@ -150,15 +144,15 @@ def checkpoint():
             'Not a clean time limit with saved progress')
     counts = re.findall(r'Restored modules with traces: ([1-9]\d*)', log)
     require(len(counts) == 1 and f'Reused all {counts[0]} previous objects without changes' in log
-            and ('timeout --kill-after=2m 255m lake --no-ansi --rehash --wfail build +Nyll' in log if attempt == 1 else 'timeout --kill-after=2m 45m lake --no-ansi --rehash --wfail build +Nyll' in log)
+            and 'timeout --kill-after=2m 45m lake --no-ansi --rehash --wfail build +Nyll' in log
             and re.search(r'Cache saved with key: ' + re.escape(key) + r'\s*$', log, re.MULTILINE),
             'Incomplete reuse evidence or wrong saved key')
     rows = get('caches?ref=refs%2Fheads%2Fmain&key=' + key)['actions_caches']
     matches = [c for c in rows if c['key'] == key and c['ref'] == 'refs/heads/main' and c['size_in_bytes'] > 0]
     require(len(matches) == 1, 'Exact checkpoint missing or evicted')
     if attempt == 1:
-        require(matches[0]['size_in_bytes'] == 7779507981
-                and 'Reused all 22189 previous objects without changes' in log,
+        require(matches[0]['size_in_bytes'] == 7947816114
+                and 'Reused all 24752 previous objects without changes' in log,
                 'Unexpected original checkpoint or previous objects changed')
 
     print('Exact saved checkpoint', key, matches[0]['size_in_bytes'], flush=True)
@@ -171,7 +165,7 @@ def restored():
     completed = [p for root in roots for p in root.rglob('*.olean') if p.with_suffix('.trace').is_file()]
     require(completed, 'No completed modules in the saved checkpoint; refusing a clean build')
     if os.getenv('GITHUB_RUN_ATTEMPT') == '1':
-        require(len(completed) > 22189, 'Incomplete restored object set')
+        require(len(completed) > 24752, 'Incomplete restored object set')
     print('Restored modules with traces:', len(completed), flush=True)
     Path('tmp').mkdir(exist_ok=True)
     Path('tmp/restored.json').write_text(json.dumps({str(p): p.stat().st_mtime_ns for p in completed}))
