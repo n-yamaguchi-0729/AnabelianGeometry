@@ -43,15 +43,24 @@ def guard():
                and info['event'] in ('push', 'workflow_dispatch'))
     continuation = (info['name'] == 'Continue from checkpoint'
                     and info['path'] == '.github/workflows/resume-proofs.yml'
-                    and info['event'] in ('workflow_run', 'workflow_dispatch')
-                    and info['head_sha'] == rev)
+                    and info['event'] in ('workflow_run', 'workflow_dispatch', 'push'))
     check(info['head_branch'] == 'main' and info['head_repository']['full_name'] == repo
           and info['repository']['full_name'] == repo and not info['repository']['private']
           and (regular or continuation) and str(info['id']) == run, 'Not a public main build')
     src = info['head_sha']
     check(re.fullmatch('[0-9a-f]{40}', src), 'Invalid build revision')
     check(cmd('git', 'rev-parse', 'HEAD') == rev, 'Checkout mismatch')
+    if continuation and info['event'] == 'push':
+        # The recovery workflow runs only for a checkpoint commit on main.
+        check(cmd('git', 'show', '-s', '--format=%B', src) ==
+              'Recover last durable checkpoint after runner loss', 'Unexpected recovery push')
     if src != rev:
+        if continuation:
+            # Only a direct, publisher-only correction may promote an older build.
+            check(cmd('git', 'rev-parse', rev + '^') == src
+                  and cmd('git', 'rev-list', '--parents', '-1', rev) == rev + ' ' + src
+                  and cmd('git', 'diff', '--no-renames', '--name-status', src, rev) ==
+                  'M\t.github/scripts/publish_cache.py', 'Changed checkpoint inputs')
         sp.run(['git', 'merge-base', '--is-ancestor', src, rev], check=True)
         sp.run(['git', 'diff', '--exit-code', '--quiet', src, rev, '--',
                 '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain',
